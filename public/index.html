@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Colmillo — Sistema de Inventario</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&family=Nunito:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#f8f9fa;--border:#e0e7ef;--accent:#F7941D;--accent2:#d4730a;
+  --warn:#f4a261;--danger:#e63946;--text:#1a1a1a;--muted:#888880;
+  --sidebar:#1a5fa8;--sidebar-text:#cde3f7;--ok:#F7941D;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+#loginScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1a5fa8,#1E74C6);}
+.login-box{background:white;border-radius:20px;padding:48px 40px;width:360px;box-shadow:0 20px 60px rgba(0,0,0,0.3);}
+.login-logo{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;color:var(--accent);margin-bottom:4px;}
+.login-logo span{color:#d4730a;}
+.login-sub{font-size:13px;color:var(--muted);margin-bottom:32px;}
+.form-group{margin-bottom:16px;}
+.form-group label{display:block;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:12px 14px;border:2px solid var(--border);border-radius:10px;font-family:'Nunito',sans-serif;font-size:14px;outline:none;transition:border-color .2s;}
+.form-group input:focus,.form-group select:focus{border-color:var(--accent);}
+.btn{padding:10px 20px;border-radius:10px;border:none;cursor:pointer;font-family:'Nunito',sans-serif;font-weight:600;font-size:14px;transition:all .2s;}
+.btn-primary{background:var(--accent);color:white;}.btn-primary:hover{background:var(--accent2);}
+.btn-secondary{background:var(--border);color:var(--text);}
+.btn-danger{background:var(--danger);color:white;}
+.btn-success{background:var(--ok);color:white;}
+.btn-warn{background:var(--warn);color:white;}
+.btn-sm{padding:6px 12px;font-size:12px;}
+.btn-full{width:100%;padding:14px;font-size:15px;}
+#app{display:none;min-height:100vh;}
+.layout{display:flex;min-height:100vh;}
+.sidebar{width:230px;background:var(--sidebar);flex-shrink:0;display:flex;flex-direction:column;padding:24px 0;position:fixed;height:100vh;overflow-y:auto;}
+.sidebar-logo{font-family:'Syne',sans-serif;font-size:16px;font-weight:800;color:white;padding:0 20px 20px;border-bottom:1px solid rgba(255,255,255,0.1);line-height:1.3;}
+.sidebar-logo span{color:#d4730a;}
+.sidebar-section{padding:16px 12px 6px;font-size:10px;letter-spacing:2px;color:rgba(255,255,255,0.3);font-family:'JetBrains Mono',monospace;text-transform:uppercase;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 20px;color:var(--sidebar-text);cursor:pointer;transition:all .2s;font-size:13px;font-weight:500;border-left:3px solid transparent;margin:2px 0;}
+.nav-item:hover{background:rgba(255,255,255,0.07);color:white;}
+.nav-item.active{background:rgba(247,148,29,0.15);border-left-color:#d4730a;color:white;}
+.nav-item .icon{font-size:16px;width:20px;}
+.sidebar-user{margin-top:auto;padding:16px 20px;border-top:1px solid rgba(255,255,255,0.1);}
+.sidebar-user .name{font-size:13px;font-weight:600;color:white;}
+.sidebar-user .role{font-size:11px;color:var(--sidebar-text);font-family:'JetBrains Mono',monospace;}
+.logout-btn{margin-top:8px;font-size:11px;color:rgba(255,255,255,0.4);cursor:pointer;}
+.logout-btn:hover{color:white;}
+.cambiar-pass{margin-top:4px;font-size:11px;color:rgba(255,255,255,0.4);cursor:pointer;}
+.cambiar-pass:hover{color:#d4730a;}
+.main{margin-left:230px;flex:1;padding:28px;}
+.page{display:none;}.page.active{display:block;}
+.page-title{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;margin-bottom:4px;}
+.page-sub{color:var(--muted);font-size:13px;margin-bottom:24px;}
+.stats-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:24px;}
+.stat-card{background:white;border-radius:12px;padding:18px;border:1px solid var(--border);position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--accent-color,var(--accent));}
+.stat-label{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-bottom:6px;}
+.stat-value{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;}
+.stat-desc{font-size:11px;color:var(--muted);margin-top:3px;}
+.table-card{background:white;border-radius:12px;border:1px solid var(--border);overflow:hidden;margin-bottom:18px;}
+.table-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;}
+.table-title{font-family:'Syne',sans-serif;font-weight:700;font-size:15px;}
+table{width:100%;border-collapse:collapse;}
+th{padding:9px 14px;text-align:left;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);font-family:'JetBrains Mono',monospace;border-bottom:1px solid var(--border);background:#fafaf8;}
+td{padding:11px 14px;font-size:13px;border-bottom:1px solid #f5f5f0;}
+tr:last-child td{border-bottom:none;}tr:hover td{background:#fafaf8;}
+.badge{display:inline-block;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:600;font-family:'JetBrains Mono',monospace;}
+.badge-green{background:#d1fae5;color:#065f46;}.badge-red{background:#fee2e2;color:#991b1b;}
+.badge-warn{background:#fff3cd;color:#92400e;}.badge-blue{background:#dbeafe;color:#1e40af;}
+.badge-gray{background:#f3f4f6;color:#374151;}.badge-purple{background:#ede9fe;color:#5b21b6;}
+.caducidad-ok{color:var(--ok);font-weight:700;}.caducidad-proximo{color:#b45309;font-weight:700;}
+.caducidad-critico{color:#c2410c;font-weight:700;}.caducidad-caducado{color:var(--danger);font-weight:700;}
+.search-row{display:flex;gap:10px;margin-bottom:18px;align-items:center;flex-wrap:wrap;}
+.search-input{flex:1;min-width:150px;padding:9px 13px;border:2px solid var(--border);border-radius:10px;font-family:'Nunito',sans-serif;font-size:14px;outline:none;}
+.search-input:focus{border-color:var(--accent);}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:100;align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:white;border-radius:16px;padding:28px;width:540px;max-height:88vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.2);}
+.modal h2{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;margin-bottom:18px;}
+.modal-footer{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.form-grid .full{grid-column:1/-1;}
+.pos-layout{display:grid;grid-template-columns:1fr 360px;gap:18px;height:calc(100vh - 110px);}
+.pos-productos{background:white;border-radius:12px;border:1px solid var(--border);padding:18px;overflow-y:auto;}
+.pos-carrito{background:white;border-radius:12px;border:1px solid var(--border);padding:18px;display:flex;flex-direction:column;}
+.prod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;}
+.prod-card{border:2px solid var(--border);border-radius:10px;padding:10px;cursor:pointer;transition:all .2s;text-align:center;}
+.prod-card:hover{border-color:var(--accent);background:#fffbeb;}
+.prod-card.caducado{border-color:var(--danger);background:#fff1f2;}
+.prod-card.critico{border-color:var(--warn);background:#fffbeb;}
+.prod-card .pname{font-size:11px;font-weight:600;margin-bottom:3px;}
+.prod-card .pprice{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--accent);font-weight:600;}
+.prod-card .pstock{font-size:10px;color:var(--muted);margin-top:2px;}
+.prod-card .pcad{font-size:9px;margin-top:2px;font-weight:700;}
+.cart-items{flex:1;overflow-y:auto;margin-bottom:12px;}
+.cart-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);}
+.cart-item-name{flex:1;font-size:12px;font-weight:600;}
+.qty-ctrl{display:flex;align-items:center;gap:5px;}
+.qty-btn{width:22px;height:22px;border-radius:6px;border:none;background:var(--border);cursor:pointer;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;}
+.qty-num{font-family:'JetBrains Mono',monospace;font-size:12px;width:24px;text-align:center;}
+.cart-total{border-top:2px solid var(--border);padding-top:10px;}
+.total-row{display:flex;justify-content:space-between;margin-bottom:5px;font-size:13px;}
+.total-final{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--accent);}
+.pay-btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:10px 0;}
+.pay-btn{padding:8px;border-radius:8px;border:2px solid var(--border);background:white;cursor:pointer;font-size:11px;font-weight:600;transition:all .2s;}
+.pay-btn.selected{border-color:var(--accent);background:#fffbeb;color:var(--accent);}
+.denom-btn{padding:7px 4px;border-radius:7px;border:2px solid var(--border);background:white;cursor:pointer;font-size:11px;font-weight:700;font-family:'JetBrains Mono',monospace;transition:all .2s;}
+.denom-btn:hover{border-color:var(--accent);background:#fffbeb;}
+.denom-btn.selected{border-color:var(--accent);background:var(--accent);color:white;}
+.alert{padding:10px 14px;border-radius:10px;font-size:13px;margin-bottom:10px;}
+.alert-success{background:#d1fae5;color:#065f46;}.alert-error{background:#fee2e2;color:#991b1b;}.alert-warn{background:#fff3cd;color:#92400e;}
+.caducidad-banner{padding:12px 16px;border-radius:10px;margin-bottom:10px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;}
+.banner-caducado{background:#fee2e2;color:#991b1b;border-left:4px solid var(--danger);}
+.banner-critico{background:#ffedd5;color:#9a3412;border-left:4px solid var(--warn);}
+.banner-proximo{background:#fefce8;color:#713f12;border-left:4px solid #f0c419;}
+.export-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px;}
+.export-card{background:white;border-radius:12px;border:1px solid var(--border);padding:20px;}
+.export-card h3{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;margin-bottom:5px;}
+.export-card p{font-size:12px;color:var(--muted);margin-bottom:14px;}
+.reporte-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px;}
+.log-item{padding:10px 14px;border-bottom:1px solid var(--border);font-size:13px;}
+.log-item:last-child{border-bottom:none;}
+.log-accion{font-weight:700;color:var(--accent);font-size:11px;font-family:'JetBrains Mono',monospace;}
+.donante-card{background:white;border-radius:12px;border:1px solid var(--border);padding:18px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:16px;}
+.donante-info{flex:1;}
+.donante-nombre{font-weight:700;font-size:15px;margin-bottom:4px;}
+.donante-stats{font-size:12px;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+@media(max-width:768px){
+  .sidebar{width:56px;}.nav-item span,.sidebar-logo,.sidebar-section,.sidebar-user .name,.sidebar-user .role{display:none;}
+  .main{margin-left:56px;padding:14px;}.stats-grid{grid-template-columns:repeat(2,1fr);}
+  .pos-layout{grid-template-columns:1fr;}.export-grid,.reporte-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo" style="text-align:center;margin-bottom:8px"><div style="font-size:32px">🐘</div><div style="font-family:Syne,sans-serif;font-size:28px;font-weight:800;color:#F7941D">Colmillo</div><div style="font-size:11px;font-weight:700;color:#1E74C6;letter-spacing:3px;text-transform:uppercase">Banco de Alimentos</div></div>
+    <div class="login-sub">Sistema de inventario y distribución</div>
+    <div id="loginAlert"></div>
+    <div class="form-group"><label>Correo</label><input type="email" id="loginEmail" value="admin@colmillo.com"></div>
+    <div class="form-group"><label>Contraseña</label><input type="password" id="loginPassword" value="admin123"></div>
+    <button class="btn btn-primary btn-full" onclick="login()">Entrar</button>
+  </div>
+</div>
+
+<div id="app">
+  <div class="layout">
+    <nav class="sidebar">
+      <div class="sidebar-logo"><span style="color:#F7941D;font-size:18px">Colmillo</span><br><span style="color:#cde3f7;font-size:10px;letter-spacing:2px;font-family:JetBrains Mono,monospace">BANCO DE ALIMENTOS</span></div>
+      <div class="sidebar-section">Principal</div>
+      <div class="nav-item active" onclick="showPage('dashboard',this)"><span class="icon">📊</span><span>Dashboard</span></div>
+      <div class="sidebar-section">Inventario</div>
+      <div class="nav-item" onclick="showPage('inventario',this)"><span class="icon">📦</span><span>Inventario</span></div>
+      <div class="nav-item" onclick="showPage('caducidad',this)"><span class="icon">⏰</span><span>Por Caducar</span></div>
+      <div class="sidebar-section">Movimientos</div>
+      <div class="nav-item" onclick="showPage('entradas',this)"><span class="icon">📥</span><span>Entradas</span></div>
+      <div class="nav-item" onclick="showPage('pos',this)"><span class="icon">🛒</span><span>Ventas</span></div>
+      <div class="nav-item" onclick="showPage('donaciones',this)"><span class="icon">🤝</span><span>Donaciones</span></div>
+      <div class="nav-item" onclick="showPage('corte',this)"><span class="icon">🧾</span><span>Corte de Caja</span></div>
+      <div class="sidebar-section" id="sectionAdmin" style="display:none">Admin</div>
+      <div class="nav-item" id="navDonantes" style="display:none" onclick="showPage('donantes',this)"><span class="icon">🏢</span><span>Donantes</span></div>
+      <div class="nav-item" id="navReportes" style="display:none" onclick="showPage('reportes',this)"><span class="icon">📈</span><span>Reportes</span></div>
+      <div class="nav-item" id="navUsuarios" style="display:none" onclick="showPage('usuarios',this)"><span class="icon">👥</span><span>Usuarios</span></div>
+      <div class="nav-item" id="navLog" style="display:none" onclick="showPage('log',this)"><span class="icon">📋</span><span>Actividad</span></div>
+      <div class="nav-item" id="navExportar" style="display:none" onclick="showPage('exportar',this)"><span class="icon">📤</span><span>Exportar</span></div>
+      <div class="sidebar-user">
+        <div class="name" id="sidebarName">—</div>
+        <div class="role" id="sidebarRole">—</div>
+        <div class="cambiar-pass" onclick="openModal('modalPassword')">🔑 Cambiar contraseña</div>
+        <div class="logout-btn" onclick="logout()">Cerrar sesión</div>
+      </div>
+    </nav>
+
+    <main class="main">
+
+      <!-- DASHBOARD -->
+      <div class="page active" id="page-dashboard">
+        <div class="page-title">Dashboard</div>
+        <div class="page-sub" id="dashFecha">—</div>
+        <div id="dashBanners"></div>
+        <div class="stats-grid">
+          <div class="stat-card" style="--accent-color:#F7941D"><div class="stat-label">Productos</div><div class="stat-value" id="dashProductos">0</div><div class="stat-desc">en inventario</div></div>
+          <div class="stat-card" style="--accent-color:#f4a261"><div class="stat-label">Stock Bajo</div><div class="stat-value" id="dashBajoStock">0</div><div class="stat-desc">productos</div></div>
+          <div class="stat-card" style="--accent-color:#e63946"><div class="stat-label">Por Caducar</div><div class="stat-value" id="dashCaducando">0</div><div class="stat-desc">en 7 días</div></div>
+          <div class="stat-card" style="--accent-color:#d4730a"><div class="stat-label">Ventas Hoy</div><div class="stat-value" id="dashVentasTotal">$0</div><div class="stat-desc" id="dashVentasNum">0 transacciones</div></div>
+          <div class="stat-card" style="--accent-color:#2b5fad"><div class="stat-label">Donaciones Hoy</div><div class="stat-value" id="dashDonaciones">0</div><div class="stat-desc">entregas</div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
+          <div class="table-card">
+            <div class="table-header"><span class="table-title">⚠️ Próximos a caducar</span></div>
+            <table><thead><tr><th>Producto</th><th>Categoría</th><th>Días</th><th>Stock</th></tr></thead><tbody id="dashCaducidad"></tbody></table>
+          </div>
+          <div class="table-card">
+            <div class="table-header"><span class="table-title">💰 Últimas ventas</span></div>
+            <table><thead><tr><th>Folio</th><th>Usuario</th><th>Total</th></tr></thead><tbody id="dashVentas"></tbody></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- INVENTARIO -->
+      <div class="page" id="page-inventario">
+        <div class="page-title">Inventario</div>
+        <div class="page-sub">Todos los productos disponibles</div>
+        <div class="search-row">
+          <input class="search-input" id="invBuscar" placeholder="Buscar..." oninput="loadInventario()">
+          <select id="invCategoria" onchange="loadInventario()" style="padding:9px;border:2px solid var(--border);border-radius:10px;font-family:'Nunito',sans-serif"><option value="">Todas las categorías</option></select>
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" id="invBajoStock" onchange="loadInventario()"> Bajo stock</label>
+          <button class="btn btn-primary" onclick="nuevoProducto()">+ Nuevo Producto</button>
+        </div>
+        <div class="table-card">
+          <table><thead><tr><th>Código</th><th>Nombre</th><th>Categoría</th><th>Unidad</th><th>Stock</th><th>Caducidad</th><th>P. Venta</th><th>Acciones</th></tr></thead><tbody id="invTable"></tbody></table>
+        </div>
+      </div>
+
+      <!-- POR CADUCAR -->
+      <div class="page" id="page-caducidad">
+        <div class="page-title">Productos por Caducar</div>
+        <div class="page-sub">Monitoreo de fechas de caducidad</div>
+        <div style="display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap">
+          <button class="btn btn-danger btn-sm" onclick="filtrarCaducidad('caducado')">⛔ Caducados</button>
+          <button class="btn btn-warn btn-sm" onclick="filtrarCaducidad('critico')">🟠 Críticos (≤3 días)</button>
+          <button class="btn btn-sm" style="background:#fefce8;color:#713f12;border:2px solid #f0c419" onclick="filtrarCaducidad('proximo')">🟡 Próximos (4-7 días)</button>
+          <button class="btn btn-secondary btn-sm" onclick="filtrarCaducidad('')">Todos</button>
+          <button class="btn btn-sm" style="background:#dbeafe;color:#1e40af;border:none" onclick="exportar('caducados')">⬇️ Exportar caducados</button>
+        </div>
+        <div class="table-card">
+          <table><thead><tr><th>Nombre</th><th>Categoría</th><th>Stock</th><th>Unidad</th><th>Fecha Caducidad</th><th>Estado</th><th>Acción</th></tr></thead><tbody id="caducidadTable"></tbody></table>
+        </div>
+      </div>
+
+      <!-- ENTRADAS -->
+      <div class="page" id="page-entradas">
+        <div class="page-title">Entradas</div>
+        <div class="page-sub">Registro de compras y donaciones recibidas</div>
+        <div style="margin-bottom:16px"><button class="btn btn-primary" onclick="abrirModalEntrada()">+ Nueva Entrada</button></div>
+        <div class="table-card">
+          <table><thead><tr><th>Folio</th><th>Fecha</th><th>Usuario</th><th>Donante</th><th>Costo Total</th><th>Ver</th></tr></thead><tbody id="entradasTable"></tbody></table>
+        </div>
+      </div>
+
+      <!-- PUNTO DE VENTA -->
+      <div class="page" id="page-pos">
+        <div class="page-title">Punto de Venta</div>
+        <div class="page-sub">Venta de productos de la asociación</div>
+        <div class="pos-layout">
+          <div class="pos-productos">
+            <div style="display:flex;gap:10px;margin-bottom:14px">
+              <input class="search-input" id="posSearch" placeholder="Buscar producto..." oninput="filtrarPosProductos()">
+              <select id="posCategoria" onchange="filtrarPosProductos()" style="padding:9px;border:2px solid var(--border);border-radius:10px;font-family:'Nunito',sans-serif"><option value="">Todas</option></select>
+            </div>
+            <div id="posAlert"></div>
+            <div class="prod-grid" id="posProductos"></div>
+          </div>
+          <div class="pos-carrito">
+            <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:15px;margin-bottom:10px">🛒 Carrito</div>
+            <div class="cart-items" id="cartItems"><div style="color:var(--muted);font-size:13px;text-align:center;padding:20px">Sin productos</div></div>
+            <div class="cart-total">
+              <div class="total-row"><span>Subtotal</span><span id="cartSubtotal">$0.00</span></div>
+              <div class="total-row"><span>Descuento</span><input type="number" id="cartDescuento" value="0" oninput="renderCart()" style="width:65px;text-align:right;border:1px solid var(--border);border-radius:6px;padding:2px 6px;font-size:13px"></div>
+              <div class="total-row"><span style="font-weight:700">Total</span><span class="total-final" id="cartTotal">$0.00</span></div>
+              <div style="font-size:11px;color:var(--muted);margin:8px 0 4px">Método de pago:</div>
+              <div class="pay-btns">
+                <button class="pay-btn selected" id="pay-efectivo" onclick="selectPago('efectivo')">💵 Efectivo</button>
+                <button class="pay-btn" id="pay-tarjeta" onclick="selectPago('tarjeta')">💳 Tarjeta</button>
+                <button class="pay-btn" id="pay-transferencia" onclick="selectPago('transferencia')">📱 Transfer.</button>
+              </div>
+              <div id="seccionEfectivo" style="margin-top:10px;padding:10px;background:#fffbeb;border-radius:10px;border:1px solid #bbf7d0">
+                <div style="font-size:10px;color:var(--muted);margin-bottom:7px;font-weight:700;letter-spacing:1px">PAGO CON:</div>
+                <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:7px">
+                  <button class="denom-btn" onclick="setDenom(20)">$20</button>
+                  <button class="denom-btn" onclick="setDenom(50)">$50</button>
+                  <button class="denom-btn" onclick="setDenom(100)">$100</button>
+                  <button class="denom-btn" onclick="setDenom(200)">$200</button>
+                  <button class="denom-btn" onclick="setDenom(500)">$500</button>
+                  <button class="denom-btn" onclick="setDenom(1000)">$1000</button>
+                  <button class="denom-btn" style="grid-column:span 2" onclick="setDenom(null)">Otro</button>
+                </div>
+                <input type="number" id="montoPagado" placeholder="Monto recibido $" oninput="calcularCambio()" style="width:100%;padding:8px;border:2px solid var(--accent);border-radius:8px;font-size:14px;font-weight:700;font-family:'JetBrains Mono',monospace;text-align:right;outline:none;margin-bottom:6px">
+                <div id="cambioDisplay" style="display:none;padding:8px 12px;background:white;border-radius:8px;border:2px solid var(--accent);display:flex;justify-content:space-between;align-items:center">
+                  <span style="font-size:12px;font-weight:700">CAMBIO:</span>
+                  <span id="cambioMonto" style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--accent)">$0.00</span>
+                </div>
+              </div>
+              <button class="btn btn-primary btn-full" style="margin-top:10px;font-size:15px" onclick="cobrar()">✅ COBRAR</button>
+              <button class="btn btn-secondary btn-full" style="margin-top:6px" onclick="limpiarCarrito()">🗑 Limpiar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DONACIONES -->
+      <div class="page" id="page-donaciones">
+        <div class="page-title">Donaciones</div>
+        <div class="page-sub">Registro de productos donados</div>
+        <div style="margin-bottom:16px"><button class="btn btn-success" onclick="abrirModalDonacion()">+ Nueva Donación</button></div>
+        <div class="table-card">
+          <table><thead><tr><th>Folio</th><th>Fecha</th><th>Usuario</th><th>Beneficiario</th><th>Ver</th></tr></thead><tbody id="donacionesTable"></tbody></table>
+        </div>
+      </div>
+
+      <!-- CORTE -->
+      <div class="page" id="page-corte">
+        <div class="page-title">Corte de Caja</div>
+        <div class="page-sub">Resumen de ventas del período</div>
+        <div class="table-card" style="padding:24px;max-width:480px">
+          <div class="form-group"><label>Desde</label><input type="datetime-local" id="corteDesde"></div>
+          <div class="form-group"><label>Notas</label><textarea id="corteNotas" rows="2" style="width:100%;padding:10px;border:2px solid var(--border);border-radius:10px;font-family:'Nunito',sans-serif;resize:vertical"></textarea></div>
+          <button class="btn btn-primary btn-full" onclick="hacerCorte()">🧾 Generar Corte</button>
+        </div>
+        <div id="corteResultado" style="display:none" class="table-card"></div>
+        <div class="table-card" style="margin-top:18px">
+          <div class="table-header"><span class="table-title">Historial de Cortes</span></div>
+          <table><thead><tr><th>Fecha</th><th>Usuario</th><th>Ventas</th><th>Efectivo</th><th>Tarjeta</th><th>Total</th></tr></thead><tbody id="cortesTable"></tbody></table>
+        </div>
+      </div>
+
+      <!-- DONANTES -->
+      <div class="page" id="page-donantes">
+        <div class="page-title">Donantes</div>
+        <div class="page-sub">Empresas y personas que apoyan a Colmillo</div>
+        <div style="margin-bottom:16px"><button class="btn btn-primary" onclick="openModal('modalDonante')">+ Nuevo Donante</button></div>
+        <div id="donantesLista"></div>
+      </div>
+
+      <!-- REPORTES -->
+      <div class="page" id="page-reportes">
+        <div class="page-title">Reporte Mensual</div>
+        <div class="page-sub">Resumen de actividad por mes</div>
+        <div style="display:flex;gap:10px;margin-bottom:20px;align-items:flex-end;flex-wrap:wrap">
+          <div class="form-group" style="margin:0"><label>Mes</label><select id="reporteMes" style="padding:9px;border:2px solid var(--border);border-radius:10px;font-family:'Nunito',sans-serif">
+            <option value="1">Enero</option><option value="2">Febrero</option><option value="3">Marzo</option><option value="4">Abril</option><option value="5">Mayo</option><option value="6">Junio</option><option value="7">Julio</option><option value="8">Agosto</option><option value="9">Septiembre</option><option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option>
+          </select></div>
+          <div class="form-group" style="margin:0"><label>Año</label><input type="number" id="reporteAnio" value="2026" style="padding:9px;border:2px solid var(--border);border-radius:10px;width:100px"></div>
+          <button class="btn btn-primary" onclick="loadReporte()">Ver Reporte</button>
+        </div>
+        <div id="reporteResultado"></div>
+      </div>
+
+      <!-- USUARIOS -->
+      <div class="page" id="page-usuarios">
+        <div class="page-title">Usuarios</div>
+        <div class="page-sub">Solo visible para el administrador</div>
+        <div style="margin-bottom:16px"><button class="btn btn-primary" onclick="openModal('modalUsuario')">+ Nuevo Usuario</button></div>
+        <div class="table-card">
+          <table><thead><tr><th>Nombre</th><th>Email</th><th>Rol</th><th>Estado</th><th>Acción</th></tr></thead><tbody id="usuariosTable"></tbody></table>
+        </div>
+      </div>
+
+      <!-- LOG ACTIVIDAD -->
+      <div class="page" id="page-log">
+        <div class="page-title">Log de Actividad</div>
+        <div class="page-sub">Registro de todas las acciones en el sistema</div>
+        <div class="table-card" id="logContainer"></div>
+      </div>
+
+      <!-- EXPORTAR -->
+      <div class="page" id="page-exportar">
+        <div class="page-title">Exportar</div>
+        <div class="page-sub">Descarga tu información en formato CSV</div>
+        <div class="table-card" style="padding:18px;margin-bottom:18px">
+          <div style="font-weight:700;margin-bottom:10px">Filtrar por fecha (aplica a ventas y donaciones)</div>
+          <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+            <div class="form-group" style="margin:0"><label>Desde</label><input type="date" id="exportDesde" style="padding:9px;border:2px solid var(--border);border-radius:10px"></div>
+            <div class="form-group" style="margin:0"><label>Hasta</label><input type="date" id="exportHasta" style="padding:9px;border:2px solid var(--border);border-radius:10px"></div>
+            <button class="btn btn-secondary" onclick="setExportHoy()">Hoy</button>
+            <button class="btn btn-secondary" onclick="setExportMes()">Este mes</button>
+            <button class="btn btn-secondary" onclick="clearExportFechas()">Todo</button>
+          </div>
+        </div>
+        <div class="export-grid">
+          <div class="export-card"><h3>📦 Inventario</h3><p>Todos los productos con stock y caducidad.</p><button class="btn btn-primary" onclick="exportar('inventario')">⬇️ Descargar</button></div>
+          <div class="export-card"><h3>💰 Ventas</h3><p>Historial de ventas del período.</p><button class="btn btn-primary" onclick="exportar('ventas')">⬇️ Descargar</button></div>
+          <div class="export-card"><h3>🤝 Donaciones</h3><p>Registro de productos donados.</p><button class="btn btn-primary" onclick="exportar('donaciones')">⬇️ Descargar</button></div>
+          <div class="export-card"><h3>🏢 Donantes</h3><p>Catálogo de donantes registrados.</p><button class="btn btn-primary" onclick="exportar('donantes')">⬇️ Descargar</button></div>
+          <div class="export-card"><h3>⛔ Caducados</h3><p>Productos vencidos con días de retraso.</p><button class="btn btn-danger" onclick="exportar('caducados')">⬇️ Descargar</button></div>
+          <div class="export-card"><h3>🗄️ Backup</h3><p>Copia completa de la base de datos.</p><button class="btn btn-danger" onclick="descargarBackup()">⬇️ Descargar</button></div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- MODALES -->
+<div class="modal-overlay" id="modalProducto">
+  <div class="modal">
+    <h2 id="modalProdTitle">Nuevo Producto</h2>
+    <input type="hidden" id="prodId">
+    <div class="form-grid">
+      <div class="form-group full"><label>Código *</label><input id="prodCodigo" placeholder="Código de barras o clave"></div>
+      <div class="form-group full"><label>Nombre *</label><input id="prodNombre" placeholder="Nombre del producto"></div>
+      <div class="form-group"><label>Categoría</label><select id="prodCategoria"></select></div>
+      <div class="form-group"><label>Unidad</label><select id="prodUnidad"><option value="pza">Pieza</option><option value="kg">Kilogramo</option><option value="g">Gramo</option><option value="l">Litro</option><option value="ml">Mililitro</option><option value="caja">Caja</option><option value="bolsa">Bolsa</option><option value="lata">Lata</option></select></div>
+      <div class="form-group"><label>Stock inicial</label><input type="number" id="prodStock" placeholder="0" step="0.01"></div>
+      <div class="form-group"><label>Stock mínimo</label><input type="number" id="prodStockMin" placeholder="5" step="0.01"></div>
+      <div class="form-group"><label>Precio de compra</label><input type="number" id="prodPrecioCompra" placeholder="0.00" step="0.01"></div>
+      <div class="form-group"><label>Precio de venta</label><input type="number" id="prodPrecioVenta" placeholder="0.00" step="0.01"></div>
+      <div class="form-group full"><label>Fecha de caducidad</label><input type="date" id="prodCaducidad"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modalProducto')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarProducto()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalAjusteStock">
+  <div class="modal">
+    <h2>Ajustar Stock</h2>
+    <input type="hidden" id="ajusteId">
+    <div id="ajusteProdNombre" style="font-weight:700;color:var(--accent);margin-bottom:14px"></div>
+    <div class="form-group"><label>Tipo</label><select id="ajusteTipo"><option value="entrada">Entrada (aumento)</option><option value="salida">Salida (reducción)</option></select></div>
+    <div class="form-group"><label>Cantidad</label><input type="number" id="ajusteCantidad" min="0.01" step="0.01" value="1"></div>
+    <div class="form-group"><label>Motivo *</label><input id="ajusteMotivo" placeholder="Ej: Merma, corrección de inventario, pérdida"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modalAjusteStock')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarAjusteStock()">Aplicar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalMovimientos">
+  <div class="modal" style="width:600px">
+    <h2 id="modalMovTitle">Historial de movimientos</h2>
+    <div id="modalMovContent"></div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modalMovimientos')">Cerrar</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalEntrada">
+  <div class="modal">
+    <h2>Nueva Entrada</h2>
+    <div class="form-group"><label>Donante (opcional)</label><select id="entradaDonante" style="width:100%;padding:10px;border:2px solid var(--border);border-radius:10px;font-family:'Nunito',sans-serif"><option value="">Sin donante / Compra directa</option></select></div>
+    <div class="form-group"><label>Notas</label><input id="entradaNotas" placeholder="Proveedor, observaciones..."></div>
+    <div style="margin-bottom:12px">
+      <div style="font-weight:700;font-size:13px;margin-bottom:8px">Productos:</div>
+      <div id="entradaItems"></div>
+      <button class="btn btn-secondary btn-sm" style="margin-top:8px" onclick="agregarItemEntrada()">+ Agregar producto</button>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modalEntrada')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarEntrada()">Registrar Entrada</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalDonacion">
+  <div class="modal">
+    <h2>Nueva Donación</h2>
+    <div class="form-group"><label>Beneficiario (opcional)</label><input id="donBeneficiario" placeholder="Nombre de familia, institución..."></div>
+    <div class="form-group"><label>Notas</label><input id="donNotas" placeholder="Observaciones"></div>
+    <div style="margin-bottom:12px">
+      <div style="font-weight:700;font-size:13px;margin-bottom:8px">Productos a donar:</div>
+      <div id="donacionItems"></div>
+      <button class="btn btn-secondary btn-sm" style="margin-top:8px" onclick="agregarItemDonacion()">+ Agregar producto</button>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modalDonacion')">Cancelar</button>
+      <button class="btn btn-success" onclick="guardarDonacion()">Registrar Donación</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalDetalle">
+  <div class="modal"><h2 id="modalDetalleTitle">Detalle</h2><div id="modalDetalleContent"></div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modalDetalle')">Cerrar</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalDonante">
+  <div class="modal">
+    <h2 id="modalDonanteTitle">Nuevo Donante</h2>
+    <input type="hidden" id="donanteId">
+    <div class="form-grid">
+      <div class="form-group full"><label>Nombre *</label><input id="donanteNombre" placeholder="Nombre de la empresa o persona"></div>
+      <div class="form-group"><label>Tipo</label><select id="donanteTipo"><option value="empresa">Empresa</option><option value="persona">Persona</option><option value="institucion">Institución</option><option value="gobierno">Gobierno</option></select></div>
+      <div class="form-group"><label>Contacto</label><input id="donanteContacto" placeholder="Nombre del contacto"></div>
+      <div class="form-group"><label>Teléfono</label><input id="donanteTelefono" placeholder="Número de teléfono"></div>
+      <div class="form-group"><label>Email</label><input type="email" id="donanteEmail" placeholder="correo@ejemplo.com"></div>
+      <div class="form-group full"><label>Notas</label><textarea id="donanteNotas" rows="2" style="width:100%;padding:10px;border:2px solid var(--border);border-radius:10px;font-family:'Nunito',sans-serif;resize:vertical" placeholder="Observaciones, frecuencia de donación..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modalDonante')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarDonante()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalUsuario">
+  <div class="modal">
+    <h2>Nuevo Usuario</h2>
+    <div class="form-group"><label>Nombre</label><input id="userNombre" placeholder="Nombre completo"></div>
+    <div class="form-group"><label>Correo</label><input type="email" id="userEmail" placeholder="correo@ejemplo.com"></div>
+    <div class="form-group"><label>Contraseña</label><input type="password" id="userPassword" placeholder="Mínimo 6 caracteres"></div>
+    <div class="form-group"><label>Rol</label><select id="userRol"><option value="admin">Administrador</option><option value="vendedor">Vendedor</option><option value="voluntario">Voluntario</option></select></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modalUsuario')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarUsuario()">Crear</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalPassword">
+  <div class="modal">
+    <h2>🔑 Cambiar Contraseña</h2>
+    <div class="form-group"><label>Contraseña actual</label><input type="password" id="passActual" placeholder="Tu contraseña actual"></div>
+    <div class="form-group"><label>Nueva contraseña</label><input type="password" id="passNueva" placeholder="Nueva contraseña"></div>
+    <div class="form-group"><label>Confirmar nueva contraseña</label><input type="password" id="passConfirmar" placeholder="Repite la nueva contraseña"></div>
+    <div id="passAlert"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modalPassword')">Cancelar</button>
+      <button class="btn btn-primary" onclick="cambiarPassword()">Actualizar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '';
+let token = localStorage.getItem('token');
+let user = null;
+try { user = JSON.parse(localStorage.getItem('user')||'null'); } catch(e) { user=null; }
+let carrito=[], metodoPago='efectivo', productosCache=[], categoriasCache=[], donantesCache=[];
+
+async function api(method, path, body) {
+  const res = await fetch(API+'/api'+path, { method, headers:{'Content-Type':'application/json','Authorization':'Bearer '+token}, body:body?JSON.stringify(body):undefined });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error||'Error');
+  return data;
+}
+
+async function login() {
+  const email=document.getElementById('loginEmail').value, password=document.getElementById('loginPassword').value;
+  try {
+    const data = await fetch(API+'/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})}).then(r=>r.json());
+    if(data.error) throw new Error(data.error);
+    token=data.token; user=data.user;
+    localStorage.setItem('token',token); localStorage.setItem('user',JSON.stringify(user));
+    initApp();
+  } catch(e) { document.getElementById('loginAlert').innerHTML=`<div class="alert alert-error">${e.message}</div>`; }
+}
+
+function logout() { localStorage.clear(); token=null; user=null; document.getElementById('app').style.display='none'; document.getElementById('loginScreen').style.display='flex'; }
+
+async function initApp() {
+  if(!token||!user) return;
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('app').style.display='block';
+  document.getElementById('sidebarName').textContent=user.nombre;
+  document.getElementById('sidebarRole').textContent=user.rol.toUpperCase();
+  if(user.rol==='admin') {
+    document.getElementById('sectionAdmin').style.display='block';
+    ['navDonantes','navReportes','navUsuarios','navLog','navExportar'].forEach(id=>document.getElementById(id).style.display='flex');
+  }
+  document.getElementById('dashFecha').textContent=new Date().toLocaleDateString('es-MX',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  document.getElementById('corteDesde').value=new Date().toISOString().split('T')[0]+'T00:00';
+  document.getElementById('reporteMes').value=new Date().getMonth()+1;
+  categoriasCache = await api('GET','/categorias');
+  donantesCache = await api('GET','/donantes').catch(()=>[]);
+  poblarCategorias();
+  poblarDonantes();
+  loadDashboard();
+  loadProductosPos();
+}
+
+function showPage(page,el) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  if(el) el.classList.add('active');
+  if(page==='inventario') loadInventario();
+  if(page==='caducidad') loadCaducidad('');
+  if(page==='entradas') loadEntradas();
+  if(page==='donaciones') loadDonaciones();
+  if(page==='corte') loadCortes();
+  if(page==='usuarios') loadUsuarios();
+  if(page==='donantes') loadDonantes();
+  if(page==='log') loadLog();
+  if(page==='exportar') setExportHoy();
+}
+
+// DASHBOARD
+async function loadDashboard() {
+  try {
+    const d = await api('GET','/dashboard');
+    document.getElementById('dashProductos').textContent=d.total_productos.n;
+    document.getElementById('dashBajoStock').textContent=d.bajo_stock.n;
+    document.getElementById('dashCaducando').textContent=d.criticos.length+d.proximos.length;
+    document.getElementById('dashVentasTotal').textContent='$'+(d.ventas_hoy.total||0).toFixed(2);
+    document.getElementById('dashVentasNum').textContent=(d.ventas_hoy.num||0)+' transacciones';
+    document.getElementById('dashDonaciones').textContent=d.donaciones_hoy.num||0;
+    let banners='';
+    if(d.caducados.length>0) banners+=`<div class="caducidad-banner banner-caducado">⛔ ${d.caducados.length} producto(s) CADUCADO(S) — requieren atención inmediata</div>`;
+    if(d.criticos.length>0) banners+=`<div class="caducidad-banner banner-critico">🟠 ${d.criticos.length} producto(s) caduca(n) en 3 días o menos</div>`;
+    if(d.proximos.length>0) banners+=`<div class="caducidad-banner banner-proximo">🟡 ${d.proximos.length} producto(s) caduca(n) esta semana</div>`;
+    document.getElementById('dashBanners').innerHTML=banners;
+    const todos=[...d.caducados,...d.criticos,...d.proximos].slice(0,8);
+    document.getElementById('dashCaducidad').innerHTML=todos.map(p=>{
+      const estado=p.dias===undefined||p.dias<0?'caducado':p.dias<=3?'critico':'proximo';
+      const label=estado==='caducado'?'⛔ Caducado':`${p.dias} días`;
+      return `<tr><td style="font-weight:600">${p.nombre}</td><td><span class="badge badge-gray">${p.categoria_nombre||'—'}</span></td><td class="caducidad-${estado}">${label}</td><td>${p.stock} ${p.unidad||''}</td></tr>`;
+    }).join('')||'<tr><td colspan="4" style="color:var(--ok);text-align:center">✅ Sin alertas de caducidad</td></tr>';
+    document.getElementById('dashVentas').innerHTML=d.ultimas_ventas.map(v=>`<tr><td><span class="badge badge-blue">${v.folio}</span></td><td>${v.usuario||'—'}</td><td style="font-family:'JetBrains Mono'">$${v.total.toFixed(2)}</td></tr>`).join('')||'<tr><td colspan="3" style="color:var(--muted);text-align:center">Sin ventas hoy</td></tr>';
+  } catch(e){console.error(e);}
+}
+
+// HELPERS
+function getCaducidadLabel(p) {
+  if(!p.fecha_caducidad) return '—';
+  if(p.estado_caducidad==='caducado') return '⛔ Caducado';
+  if(p.estado_caducidad==='critico') return `🟠 ${p.dias_caducidad}d`;
+  if(p.estado_caducidad==='proximo') return `🟡 ${p.dias_caducidad}d`;
+  return p.fecha_caducidad;
+}
+function poblarCategorias() {
+  ['invCategoria','posCategoria','prodCategoria'].forEach(id=>{
+    const el=document.getElementById(id); if(!el) return;
+    const val=el.value;
+    if(id!=='prodCategoria') el.innerHTML='<option value="">Todas</option>';
+    else el.innerHTML='';
+    categoriasCache.forEach(c=>{ const o=document.createElement('option'); o.value=c.id; o.textContent=c.nombre; el.appendChild(o); });
+    if(val) el.value=val;
+  });
+}
+function poblarDonantes() {
+  const el=document.getElementById('entradaDonante'); if(!el) return;
+  el.innerHTML='<option value="">Sin donante / Compra directa</option>';
+  donantesCache.forEach(d=>{ const o=document.createElement('option'); o.value=d.id; o.textContent=d.nombre; el.appendChild(o); });
+}
+
+// INVENTARIO
+async function loadInventario() {
+  const buscar=document.getElementById('invBuscar').value, cat=document.getElementById('invCategoria').value, bajo=document.getElementById('invBajoStock').checked?'1':'';
+  let qs=new URLSearchParams();
+  if(buscar) qs.set('buscar',buscar); if(cat) qs.set('categoria_id',cat); if(bajo) qs.set('bajo_stock','1');
+  const prods=await api('GET','/productos?'+qs.toString());
+  productosCache=prods; poblarCategorias();
+  document.getElementById('invTable').innerHTML=prods.map(p=>{
+    const cadLabel=getCaducidadLabel(p);
+    return `<tr>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:12px">${p.codigo}</td>
+      <td style="font-weight:600">${p.nombre}</td>
+      <td><span class="badge badge-gray">${p.categoria_nombre||'—'}</span></td>
+      <td>${p.unidad}</td>
+      <td class="${p.stock<=p.stock_minimo?'caducidad-critico':''}" style="font-weight:700">${p.stock}</td>
+      <td class="caducidad-${p.estado_caducidad}">${cadLabel}</td>
+      <td style="font-family:'JetBrains Mono',monospace">$${p.precio_venta.toFixed(2)}</td>
+      <td style="display:flex;gap:4px">
+        <button class="btn btn-secondary btn-sm" onclick="editarProducto(${p.id})">✏️</button>
+        <button class="btn btn-secondary btn-sm" onclick="abrirAjusteStock(${p.id},'${p.nombre.replace(/'/g,"\\'")}')">📦</button>
+        <button class="btn btn-secondary btn-sm" onclick="verMovimientos(${p.id},'${p.nombre.replace(/'/g,"\\'")}')">📜</button>
+        ${user.rol==='admin'?`<button class="btn btn-danger btn-sm" onclick="eliminarProducto(${p.id})">🗑</button>`:''}
+      </td>
+    </tr>`;
+  }).join('')||'<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px">Sin productos</td></tr>';
+}
+
+function nuevoProducto() {
+  document.getElementById('prodId').value='';
+  ['prodCodigo','prodNombre','prodStock','prodStockMin','prodPrecioCompra','prodPrecioVenta','prodCaducidad'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('prodStockMin').value='5';
+  document.getElementById('modalProdTitle').textContent='Nuevo Producto';
+  poblarCategorias();
+  openModal('modalProducto');
+}
+function editarProducto(id) {
+  const p=productosCache.find(p=>p.id===id)||{};
+  document.getElementById('prodId').value=id;
+  document.getElementById('prodCodigo').value=p.codigo||'';
+  document.getElementById('prodNombre').value=p.nombre||'';
+  document.getElementById('prodStock').value=p.stock||0;
+  document.getElementById('prodStockMin').value=p.stock_minimo||5;
+  document.getElementById('prodPrecioCompra').value=p.precio_compra||0;
+  document.getElementById('prodPrecioVenta').value=p.precio_venta||0;
+  document.getElementById('prodCaducidad').value=p.fecha_caducidad||'';
+  document.getElementById('modalProdTitle').textContent='Editar Producto';
+  poblarCategorias();
+  setTimeout(()=>{ document.getElementById('prodCategoria').value=p.categoria_id||''; document.getElementById('prodUnidad').value=p.unidad||'pza'; },50);
+  openModal('modalProducto');
+}
+async function guardarProducto() {
+  const id=document.getElementById('prodId').value;
+  const data={codigo:document.getElementById('prodCodigo').value,nombre:document.getElementById('prodNombre').value,categoria_id:document.getElementById('prodCategoria').value||null,unidad:document.getElementById('prodUnidad').value,stock:parseFloat(document.getElementById('prodStock').value)||0,stock_minimo:parseFloat(document.getElementById('prodStockMin').value)||5,precio_compra:parseFloat(document.getElementById('prodPrecioCompra').value)||0,precio_venta:parseFloat(document.getElementById('prodPrecioVenta').value)||0,fecha_caducidad:document.getElementById('prodCaducidad').value||null};
+  try { if(id) await api('PUT','/productos/'+id,data); else await api('POST','/productos',data); closeModal('modalProducto'); loadInventario(); loadProductosPos(); }
+  catch(e){alert(e.message);}
+}
+async function eliminarProducto(id) { if(!confirm('¿Eliminar?')) return; await api('DELETE','/productos/'+id); loadInventario(); loadProductosPos(); }
+
+function abrirAjusteStock(id, nombre) {
+  document.getElementById('ajusteId').value=id;
+  document.getElementById('ajusteProdNombre').textContent=nombre;
+  document.getElementById('ajusteCantidad').value='1';
+  document.getElementById('ajusteMotivo').value='';
+  openModal('modalAjusteStock');
+}
+async function guardarAjusteStock() {
+  const id=document.getElementById('ajusteId').value;
+  const tipo=document.getElementById('ajusteTipo').value;
+  const cantidad=parseFloat(document.getElementById('ajusteCantidad').value)||0;
+  const motivo=document.getElementById('ajusteMotivo').value;
+  if(!motivo) return alert('El motivo es obligatorio');
+  try { await api('PATCH','/productos/'+id+'/ajuste',{tipo,cantidad,motivo}); closeModal('modalAjusteStock'); loadInventario(); loadProductosPos(); }
+  catch(e){alert(e.message);}
+}
+
+async function verMovimientos(id, nombre) {
+  const movs=await api('GET','/productos/'+id+'/movimientos');
+  document.getElementById('modalMovTitle').textContent='📜 Movimientos — '+nombre;
+  document.getElementById('modalMovContent').innerHTML=`
+    <table style="width:100%;font-size:12px">
+      <thead><tr><th>Tipo</th><th>Cantidad</th><th>Fecha</th><th>Usuario</th><th>Notas</th></tr></thead>
+      <tbody>${movs.map(m=>{
+        const tipo=m.tipo==='entrada'?'<span class="badge badge-green">Entrada</span>':m.tipo==='venta'?'<span class="badge badge-blue">Venta</span>':m.tipo==='donacion'?'<span class="badge badge-purple">Donación</span>':'<span class="badge badge-warn">Ajuste</span>';
+        return `<tr><td>${tipo}</td><td style="font-weight:700">${m.cantidad}</td><td>${new Date(m.creado_en).toLocaleString('es-MX')}</td><td>${m.usuario||'—'}</td><td>${m.notas||'—'}</td></tr>`;
+      }).join('')||'<tr><td colspan="5" style="text-align:center;color:var(--muted)">Sin movimientos</td></tr>'}</tbody>
+    </table>`;
+  openModal('modalMovimientos');
+}
+
+// CADUCIDAD
+async function loadCaducidad(filtro) {
+  let qs=new URLSearchParams(); if(filtro) qs.set('caducidad',filtro);
+  const prods=await api('GET','/productos?'+qs.toString());
+  document.getElementById('caducidadTable').innerHTML=prods.map(p=>`<tr>
+    <td style="font-weight:600">${p.nombre}</td><td>${p.categoria_nombre||'—'}</td>
+    <td style="font-weight:700">${p.stock}</td><td>${p.unidad}</td>
+    <td>${p.fecha_caducidad||'Sin fecha'}</td>
+    <td class="caducidad-${p.estado_caducidad}">${getCaducidadLabel(p)}</td>
+    <td><button class="btn btn-secondary btn-sm" onclick="editarProducto(${p.id})">Editar</button></td>
+  </tr>`).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px">Sin productos en esta categoría</td></tr>';
+}
+function filtrarCaducidad(f){loadCaducidad(f);}
+
+// POS
+async function loadProductosPos() {
+  try { productosCache=await api('GET','/productos'); poblarCategorias(); renderPosProductos(productosCache); } catch(e){}
+}
+function filtrarPosProductos() {
+  const buscar=document.getElementById('posSearch').value.toLowerCase(), cat=document.getElementById('posCategoria').value;
+  let prods=productosCache;
+  if(buscar) prods=prods.filter(p=>p.nombre.toLowerCase().includes(buscar)||p.codigo.includes(buscar));
+  if(cat) prods=prods.filter(p=>String(p.categoria_id)===String(cat));
+  renderPosProductos(prods);
+}
+function renderPosProductos(prods) {
+  document.getElementById('posProductos').innerHTML=prods.filter(p=>p.precio_venta>0).slice(0,60).map(p=>{
+    const cadClass=p.estado_caducidad==='caducado'?'caducado':p.estado_caducidad==='critico'?'critico':'';
+    const cadText=p.estado_caducidad==='caducado'?'⛔':p.estado_caducidad==='critico'?`🟠 ${p.dias_caducidad}d`:p.estado_caducidad==='proximo'?`🟡 ${p.dias_caducidad}d`:'';
+    return `<div class="prod-card ${cadClass}" onclick="addToCart(${p.id})"><div class="pname">${p.nombre}</div><div class="pprice">$${p.precio_venta.toFixed(2)}</div><div class="pstock">${p.stock} ${p.unidad}</div>${cadText?`<div class="pcad caducidad-${p.estado_caducidad}">${cadText}</div>`:''}</div>`;
+  }).join('')||'<div style="color:var(--muted);font-size:13px">Sin productos para venta.</div>';
+}
+function addToCart(prodId) {
+  const prod=productosCache.find(p=>p.id===prodId); if(!prod) return;
+  if(prod.stock<=0) return showPosAlert('Sin stock: '+prod.nombre,'error');
+  const exist=carrito.find(c=>c.producto_id===prodId);
+  if(exist){if(exist.cantidad>=prod.stock) return showPosAlert('Stock máximo','warn'); exist.cantidad+=1;}
+  else carrito.push({producto_id:prodId,nombre:prod.nombre,precio:prod.precio_venta,cantidad:1,stock:prod.stock,unidad:prod.unidad});
+  renderCart();
+}
+function renderCart() {
+  if(!carrito.length){
+    document.getElementById('cartItems').innerHTML='<div style="color:var(--muted);font-size:13px;text-align:center;padding:20px">Sin productos</div>';
+    document.getElementById('cartSubtotal').textContent='$0.00'; document.getElementById('cartTotal').textContent='$0.00'; return;
+  }
+  document.getElementById('cartItems').innerHTML=carrito.map((c,i)=>`<div class="cart-item">
+    <div><div class="cart-item-name">${c.nombre}</div><div style="font-size:11px;color:var(--muted)">$${c.precio.toFixed(2)}/${c.unidad}</div></div>
+    <div class="qty-ctrl"><button class="qty-btn" onclick="changeQty(${i},-1)">−</button><span class="qty-num">${c.cantidad}</span><button class="qty-btn" onclick="changeQty(${i},1)">+</button></div>
+    <div style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;min-width:55px;text-align:right">$${(c.precio*c.cantidad).toFixed(2)}</div>
+    <button onclick="removeFromCart(${i})" style="background:none;border:none;cursor:pointer;color:var(--danger);font-size:14px">✕</button>
+  </div>`).join('');
+  const sub=carrito.reduce((s,c)=>s+c.precio*c.cantidad,0);
+  const desc=parseFloat(document.getElementById('cartDescuento').value)||0;
+  document.getElementById('cartSubtotal').textContent='$'+sub.toFixed(2);
+  document.getElementById('cartTotal').textContent='$'+Math.max(0,sub-desc).toFixed(2);
+  calcularCambio();
+}
+function changeQty(i,d){carrito[i].cantidad+=d;if(carrito[i].cantidad<=0)carrito.splice(i,1);renderCart();}
+function removeFromCart(i){carrito.splice(i,1);renderCart();}
+function limpiarCarrito(){carrito=[];renderCart();document.getElementById('montoPagado').value='';document.getElementById('cambioDisplay').style.display='none';document.querySelectorAll('.denom-btn').forEach(b=>b.classList.remove('selected'));}
+function selectPago(m){metodoPago=m;document.querySelectorAll('.pay-btn').forEach(b=>b.classList.remove('selected'));document.getElementById('pay-'+m).classList.add('selected');document.getElementById('seccionEfectivo').style.display=m==='efectivo'?'block':'none';if(m!=='efectivo'){document.getElementById('montoPagado').value='';document.getElementById('cambioDisplay').style.display='none';}}
+function setDenom(monto){document.querySelectorAll('.denom-btn').forEach(b=>b.classList.remove('selected'));event.currentTarget.classList.add('selected');if(monto!==null){document.getElementById('montoPagado').value=monto;calcularCambio();}else{document.getElementById('montoPagado').value='';document.getElementById('montoPagado').focus();document.getElementById('cambioDisplay').style.display='none';}}
+function calcularCambio(){const pagado=parseFloat(document.getElementById('montoPagado').value)||0,total=parseFloat(document.getElementById('cartTotal').textContent.replace('$',''))||0,cambio=pagado-total,display=document.getElementById('cambioDisplay');if(pagado>0){display.style.display='flex';document.getElementById('cambioMonto').textContent='$'+(cambio>=0?cambio:0).toFixed(2);document.getElementById('cambioMonto').style.color=cambio>=0?'var(--accent)':'var(--danger)';}else display.style.display='none';}
+async function cobrar(){
+  if(!carrito.length) return showPosAlert('Carrito vacío','warn');
+  const desc=parseFloat(document.getElementById('cartDescuento').value)||0;
+  try{const r=await api('POST','/ventas',{items:carrito.map(c=>({producto_id:c.producto_id,cantidad:c.cantidad})),metodo_pago:metodoPago,descuento:desc});showPosAlert(`✅ Venta ${r.folio} — $${r.total.toFixed(2)}`,'success');limpiarCarrito();loadProductosPos();loadDashboard();}
+  catch(e){showPosAlert(e.message,'error');}
+}
+function showPosAlert(msg,type){const el=document.getElementById('posAlert');el.innerHTML=`<div class="alert alert-${type}">${msg}</div>`;setTimeout(()=>el.innerHTML='',3000);}
+
+// ENTRADAS
+let entradaItemsData=[];
+function abrirModalEntrada(){entradaItemsData=[];renderEntradaItems();poblarDonantes();openModal('modalEntrada');}
+function agregarItemEntrada(){entradaItemsData.push({producto_id:'',cantidad:1,precio_unitario:0});renderEntradaItems();}
+function renderEntradaItems(){
+  document.getElementById('entradaItems').innerHTML=entradaItemsData.map((item,i)=>`
+    <div style="display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;margin-bottom:8px;align-items:center">
+      <select onchange="entradaItemsData[${i}].producto_id=this.value" style="padding:8px;border:2px solid var(--border);border-radius:8px;font-family:'Nunito',sans-serif;font-size:13px">
+        <option value="">Seleccionar producto</option>
+        ${productosCache.map(p=>`<option value="${p.id}" ${p.id==item.producto_id?'selected':''}>${p.nombre}</option>`).join('')}
+      </select>
+      <input type="number" value="${item.cantidad}" min="0.01" step="0.01" placeholder="Cantidad" oninput="entradaItemsData[${i}].cantidad=parseFloat(this.value)||0" style="padding:8px;border:2px solid var(--border);border-radius:8px;font-size:13px">
+      <input type="number" value="${item.precio_unitario}" min="0" step="0.01" placeholder="Precio" oninput="entradaItemsData[${i}].precio_unitario=parseFloat(this.value)||0" style="padding:8px;border:2px solid var(--border);border-radius:8px;font-size:13px">
+      <button onclick="entradaItemsData.splice(${i},1);renderEntradaItems()" style="background:none;border:none;cursor:pointer;color:var(--danger);font-size:16px">✕</button>
+    </div>`).join('');
+}
+async function guardarEntrada(){
+  const items=entradaItemsData.filter(i=>i.producto_id&&i.cantidad>0);
+  if(!items.length) return alert('Agrega al menos un producto');
+  try{const r=await api('POST','/entradas',{items,notas:document.getElementById('entradaNotas').value,donante_id:document.getElementById('entradaDonante').value||null});closeModal('modalEntrada');entradaItemsData=[];document.getElementById('entradaNotas').value='';loadEntradas();loadProductosPos();loadDashboard();alert(`✅ Entrada ${r.folio} registrada`);}
+  catch(e){alert(e.message);}
+}
+async function loadEntradas(){
+  const entradas=await api('GET','/entradas');
+  document.getElementById('entradasTable').innerHTML=entradas.map(e=>`<tr>
+    <td><span class="badge badge-blue">${e.folio}</span></td>
+    <td>${new Date(e.creado_en).toLocaleString('es-MX')}</td>
+    <td>${e.usuario||'—'}</td><td>${e.donante||'—'}</td>
+    <td style="font-family:'JetBrains Mono',monospace;font-weight:700">$${e.total_costo.toFixed(2)}</td>
+    <td><button class="btn btn-secondary btn-sm" onclick="verDetalle('entradas',${e.id})">Ver</button></td>
+  </tr>`).join('')||'<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px">Sin entradas</td></tr>';
+}
+
+// DONACIONES
+let donacionItemsData=[];
+function abrirModalDonacion(){donacionItemsData=[];renderDonacionItems();openModal('modalDonacion');}
+function agregarItemDonacion(){donacionItemsData.push({producto_id:'',cantidad:1});renderDonacionItems();}
+function renderDonacionItems(){
+  document.getElementById('donacionItems').innerHTML=donacionItemsData.map((item,i)=>`
+    <div style="display:grid;grid-template-columns:2fr 1fr auto;gap:8px;margin-bottom:8px;align-items:center">
+      <select onchange="donacionItemsData[${i}].producto_id=this.value" style="padding:8px;border:2px solid var(--border);border-radius:8px;font-family:'Nunito',sans-serif;font-size:13px">
+        <option value="">Seleccionar producto</option>
+        ${productosCache.map(p=>`<option value="${p.id}" ${p.id==item.producto_id?'selected':''}>${p.nombre} (${p.stock} ${p.unidad})</option>`).join('')}
+      </select>
+      <input type="number" value="${item.cantidad}" min="0.01" step="0.01" placeholder="Cantidad" oninput="donacionItemsData[${i}].cantidad=parseFloat(this.value)||0" style="padding:8px;border:2px solid var(--border);border-radius:8px;font-size:13px">
+      <button onclick="donacionItemsData.splice(${i},1);renderDonacionItems()" style="background:none;border:none;cursor:pointer;color:var(--danger);font-size:16px">✕</button>
+    </div>`).join('');
+}
+async function guardarDonacion(){
+  const items=donacionItemsData.filter(i=>i.producto_id&&i.cantidad>0);
+  if(!items.length) return alert('Agrega al menos un producto');
+  try{const r=await api('POST','/donaciones',{items,beneficiario:document.getElementById('donBeneficiario').value,notas:document.getElementById('donNotas').value});closeModal('modalDonacion');donacionItemsData=[];document.getElementById('donBeneficiario').value='';document.getElementById('donNotas').value='';loadDonaciones();loadProductosPos();loadDashboard();alert(`✅ Donación ${r.folio} registrada`);}
+  catch(e){alert(e.message);}
+}
+async function loadDonaciones(){
+  const dons=await api('GET','/donaciones');
+  document.getElementById('donacionesTable').innerHTML=dons.map(d=>`<tr>
+    <td><span class="badge badge-green">${d.folio}</span></td>
+    <td>${new Date(d.creado_en).toLocaleString('es-MX')}</td>
+    <td>${d.usuario||'—'}</td><td>${d.beneficiario||'—'}</td>
+    <td><button class="btn btn-secondary btn-sm" onclick="verDetalle('donaciones',${d.id})">Ver</button></td>
+  </tr>`).join('')||'<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px">Sin donaciones</td></tr>';
+}
+
+async function verDetalle(tipo,id){
+  const d=await api('GET',`/${tipo}/${id}`);
+  const headers=tipo==='entradas'?'<th>Producto</th><th>Cantidad</th><th>Precio</th><th>Subtotal</th>':'<th>Producto</th><th>Cantidad</th>';
+  const items=d.items.map(i=>tipo==='entradas'?`<tr><td>${i.nombre}</td><td>${i.cantidad} ${i.unidad||''}</td><td>$${i.precio_unitario.toFixed(2)}</td><td>$${i.subtotal.toFixed(2)}</td></tr>`:`<tr><td>${i.nombre}</td><td>${i.cantidad} ${i.unidad||''}</td></tr>`).join('');
+  document.getElementById('modalDetalleTitle').textContent=(tipo==='entradas'?'Entrada ':'Donación ')+d.folio;
+  document.getElementById('modalDetalleContent').innerHTML=`
+    <div style="font-size:13px;color:var(--muted);margin-bottom:12px">${new Date(d.creado_en).toLocaleString('es-MX')} · ${d.usuario||'—'}</div>
+    ${d.donante?`<div style="font-size:13px;margin-bottom:8px"><b>Donante:</b> ${d.donante}</div>`:''}
+    ${d.beneficiario?`<div style="font-size:13px;margin-bottom:8px"><b>Beneficiario:</b> ${d.beneficiario}</div>`:''}
+    <table style="width:100%;font-size:13px"><thead><tr>${headers}</tr></thead><tbody>${items}</tbody></table>
+    ${tipo==='entradas'?`<div style="text-align:right;margin-top:10px;font-weight:700">Total: $${d.total_costo.toFixed(2)}</div>`:''}`;
+  openModal('modalDetalle');
+}
+
+// CORTE
+async function hacerCorte(){
+  const desde=document.getElementById('corteDesde').value, notas=document.getElementById('corteNotas').value;
+  try{const r=await api('POST','/cortes',{fecha_inicio:desde,notas});const el=document.getElementById('corteResultado');el.style.display='block';el.innerHTML=`<div style="padding:24px"><div style="font-family:'Syne',sans-serif;font-size:17px;font-weight:800;margin-bottom:14px">✅ Corte Generado</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div class="stat-card" style="--accent-color:var(--accent)"><div class="stat-label">Total Ventas</div><div class="stat-value">$${r.total_ventas.toFixed(2)}</div></div><div class="stat-card"><div class="stat-label">Num. Ventas</div><div class="stat-value">${r.num_ventas}</div></div><div class="stat-card"><div class="stat-label">💵 Efectivo</div><div class="stat-value">$${r.efectivo.toFixed(2)}</div></div><div class="stat-card"><div class="stat-label">💳 Tarjeta</div><div class="stat-value">$${r.tarjeta.toFixed(2)}</div></div></div></div>`;loadCortes();}
+  catch(e){alert(e.message);}
+}
+async function loadCortes(){
+  const cortes=await api('GET','/cortes');
+  document.getElementById('cortesTable').innerHTML=cortes.map(c=>`<tr><td>${new Date(c.creado_en).toLocaleString('es-MX')}</td><td>${c.usuario||'—'}</td><td>${c.num_ventas}</td><td style="font-family:'JetBrains Mono',monospace">$${c.efectivo.toFixed(2)}</td><td style="font-family:'JetBrains Mono',monospace">$${c.tarjeta.toFixed(2)}</td><td style="font-family:'JetBrains Mono',monospace;font-weight:700">$${c.total_ventas.toFixed(2)}</td></tr>`).join('')||'<tr><td colspan="6" style="text-align:center;color:var(--muted)">Sin cortes</td></tr>';
+}
+
+// DONANTES
+async function loadDonantes(){
+  donantesCache=await api('GET','/donantes');
+  document.getElementById('donantesLista').innerHTML=donantesCache.map(d=>`
+    <div class="donante-card">
+      <div class="donante-info">
+        <div class="donante-nombre">${d.nombre} <span class="badge badge-gray">${d.tipo}</span></div>
+        <div class="donante-stats">${d.contacto?`📞 ${d.telefono||''} · `:''}${d.email?`✉️ ${d.email} · `:''}${d.num_entradas} entradas · $${(d.total_donado||0).toFixed(2)} total</div>
+        ${d.notas?`<div style="font-size:12px;color:var(--muted);margin-top:4px">${d.notas}</div>`:''}
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-secondary btn-sm" onclick="editarDonante(${d.id})">✏️</button>
+        <button class="btn btn-danger btn-sm" onclick="eliminarDonante(${d.id})">🗑</button>
+      </div>
+    </div>`).join('')||'<div style="color:var(--muted);padding:20px;text-align:center">Sin donantes registrados</div>';
+  poblarDonantes();
+}
+function editarDonante(id){
+  const d=donantesCache.find(d=>d.id===id)||{};
+  document.getElementById('donanteId').value=id;
+  document.getElementById('donanteNombre').value=d.nombre||'';
+  document.getElementById('donanteTipo').value=d.tipo||'empresa';
+  document.getElementById('donanteContacto').value=d.contacto||'';
+  document.getElementById('donanteTelefono').value=d.telefono||'';
+  document.getElementById('donanteEmail').value=d.email||'';
+  document.getElementById('donanteNotas').value=d.notas||'';
+  document.getElementById('modalDonanteTitle').textContent='Editar Donante';
+  openModal('modalDonante');
+}
+async function guardarDonante(){
+  const id=document.getElementById('donanteId').value;
+  const data={nombre:document.getElementById('donanteNombre').value,tipo:document.getElementById('donanteTipo').value,contacto:document.getElementById('donanteContacto').value,telefono:document.getElementById('donanteTelefono').value,email:document.getElementById('donanteEmail').value,notas:document.getElementById('donanteNotas').value};
+  try{if(id) await api('PUT','/donantes/'+id,data); else await api('POST','/donantes',data);closeModal('modalDonante');document.getElementById('donanteId').value='';document.getElementById('modalDonanteTitle').textContent='Nuevo Donante';loadDonantes();}
+  catch(e){alert(e.message);}
+}
+async function eliminarDonante(id){if(!confirm('¿Eliminar este donante?')) return;await api('DELETE','/donantes/'+id);loadDonantes();}
+
+// REPORTES
+async function loadReporte(){
+  const mes=document.getElementById('reporteMes').value, anio=document.getElementById('reporteAnio').value;
+  try{
+    const r=await api('GET',`/reportes/mensual?mes=${mes}&anio=${anio}`);
+    document.getElementById('reporteResultado').innerHTML=`
+      <div class="reporte-grid">
+        <div class="stat-card" style="--accent-color:var(--accent)"><div class="stat-label">Ventas del mes</div><div class="stat-value">$${r.ventas.total.toFixed(2)}</div><div class="stat-desc">${r.ventas.num} transacciones</div></div>
+        <div class="stat-card" style="--accent-color:#185fa5"><div class="stat-label">Entradas (costo)</div><div class="stat-value">$${r.entradas.total.toFixed(2)}</div><div class="stat-desc">${r.entradas.num} entradas</div></div>
+        <div class="stat-card" style="--accent-color:#5b21b6"><div class="stat-label">Donaciones hechas</div><div class="stat-value">${r.donaciones.num}</div><div class="stat-desc">entregas</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
+        <div class="table-card">
+          <div class="table-header"><span class="table-title">🏆 Top productos vendidos</span></div>
+          <table><thead><tr><th>Producto</th><th>Cantidad</th><th>Ingresos</th></tr></thead>
+          <tbody>${r.top_productos.map(p=>`<tr><td>${p.nombre}</td><td style="font-weight:700">${p.total_vendido}</td><td style="font-family:'JetBrains Mono',monospace">$${p.total_ingresos.toFixed(2)}</td></tr>`).join('')||'<tr><td colspan="3" style="text-align:center;color:var(--muted)">Sin datos</td></tr>'}</tbody>
+          </table>
+        </div>
+        <div class="table-card">
+          <div class="table-header"><span class="table-title">📂 Ventas por categoría</span></div>
+          <table><thead><tr><th>Categoría</th><th>Total</th></tr></thead>
+          <tbody>${r.por_categoria.map(c=>`<tr><td>${c.categoria||'Sin categoría'}</td><td style="font-family:'JetBrains Mono',monospace;font-weight:700">$${c.total.toFixed(2)}</td></tr>`).join('')||'<tr><td colspan="2" style="text-align:center;color:var(--muted)">Sin datos</td></tr>'}</tbody>
+          </table>
+        </div>
+      </div>`;
+  }catch(e){alert(e.message);}
+}
+
+// USUARIOS
+async function loadUsuarios(){
+  const users=await api('GET','/usuarios');
+  document.getElementById('usuariosTable').innerHTML=users.map(u=>`<tr>
+    <td style="font-weight:600">${u.nombre}</td><td>${u.email}</td>
+    <td><span class="badge badge-blue">${u.rol}</span></td>
+    <td><span class="badge ${u.activo?'badge-green':'badge-red'}">${u.activo?'Activo':'Inactivo'}</span></td>
+    <td>${u.rol!=='admin'?`<button class="btn btn-sm ${u.activo?'btn-danger':'btn-primary'}" onclick="toggleUsuario(${u.id})">${u.activo?'Desactivar':'Activar'}</button>`:'—'}</td>
+  </tr>`).join('');
+}
+async function guardarUsuario(){try{await api('POST','/usuarios',{nombre:document.getElementById('userNombre').value,email:document.getElementById('userEmail').value,password:document.getElementById('userPassword').value,rol:document.getElementById('userRol').value});closeModal('modalUsuario');loadUsuarios();}catch(e){alert(e.message);}}
+async function toggleUsuario(id){await api('PATCH','/usuarios/'+id+'/toggle');loadUsuarios();}
+
+// LOG
+async function loadLog(){
+  const logs=await api('GET','/log');
+  document.getElementById('logContainer').innerHTML=logs.map(l=>`<div class="log-item">
+    <span class="log-accion">${l.accion}</span> · <span style="color:var(--muted)">${l.usuario||'—'}</span> · <span style="color:var(--muted);font-size:11px">${new Date(l.creado_en).toLocaleString('es-MX')}</span>
+    ${l.detalle?`<div style="font-size:12px;color:var(--muted);margin-top:2px">${l.detalle}</div>`:''}
+  </div>`).join('')||'<div style="padding:20px;text-align:center;color:var(--muted)">Sin actividad registrada</div>';
+}
+
+// CAMBIAR PASSWORD
+async function cambiarPassword(){
+  const actual=document.getElementById('passActual').value, nueva=document.getElementById('passNueva').value, confirmar=document.getElementById('passConfirmar').value;
+  if(nueva!==confirmar) return document.getElementById('passAlert').innerHTML='<div class="alert alert-error">Las contraseñas no coinciden</div>';
+  if(nueva.length<6) return document.getElementById('passAlert').innerHTML='<div class="alert alert-error">Mínimo 6 caracteres</div>';
+  try{await api('PATCH','/auth/password',{password_actual:actual,password_nuevo:nueva});closeModal('modalPassword');document.getElementById('passActual').value='';document.getElementById('passNueva').value='';document.getElementById('passConfirmar').value='';alert('✅ Contraseña actualizada');}
+  catch(e){document.getElementById('passAlert').innerHTML=`<div class="alert alert-error">${e.message}</div>`;}
+}
+
+// EXPORTAR
+function setExportHoy(){const h=new Date().toISOString().split('T')[0];document.getElementById('exportDesde').value=h;document.getElementById('exportHasta').value=h;}
+function setExportMes(){const n=new Date();document.getElementById('exportDesde').value=new Date(n.getFullYear(),n.getMonth(),1).toISOString().split('T')[0];document.getElementById('exportHasta').value=new Date(n.getFullYear(),n.getMonth()+1,0).toISOString().split('T')[0];}
+function clearExportFechas(){document.getElementById('exportDesde').value='';document.getElementById('exportHasta').value='';}
+function exportar(tipo){
+  const desde=document.getElementById('exportDesde')?.value, hasta=document.getElementById('exportHasta')?.value;
+  let url=`/api/exportar/${tipo}`;const params=[];
+  if(desde) params.push(`desde=${desde}T00:00:00`);if(hasta) params.push(`hasta=${hasta}T23:59:59`);
+  if(params.length) url+='?'+params.join('&');
+  fetch(url,{headers:{'Authorization':'Bearer '+token}}).then(r=>r.blob()).then(blob=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${tipo}_${new Date().toISOString().split('T')[0]}.csv`;a.click();}).catch(e=>alert('Error: '+e.message));
+}
+function descargarBackup(){fetch('/api/backup',{headers:{'Authorization':'Bearer '+token}}).then(r=>r.blob()).then(blob=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`colmillo_backup_${new Date().toISOString().split('T')[0]}.db`;a.click();}).catch(e=>alert('Error: '+e.message));}
+
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+if(token&&user) initApp(); else document.getElementById('loginScreen').style.display='flex';
+document.addEventListener('keydown',e=>{if(e.key==='Escape') document.querySelectorAll('.modal-overlay.open').forEach(m=>m.classList.remove('open'));});
+</script>
+</body>
+</html>
